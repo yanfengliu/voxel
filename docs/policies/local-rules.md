@@ -10,10 +10,9 @@ Each line below is one rule, its section linked to the file that holds the rule 
 
 - [Product direction](rules/product-direction.md): The engine exists to power realistic 3D environment simulations at high performance, drawn in good-enough voxel graphics.
 - [Concurrency and commits](rules/concurrency-and-commits.md):
-  - Concurrent sessions each take their own `git worktree`, and only one session works in the primary checkout (owner rule, 2026-07-31).
   - When commits and pushes are authorized, use the smallest coherent units that pass their gates.
-  - When sessions must share a checkout anyway, split file ownership explicitly and say so up front.
-  - A whole-app gate that fails in a shared checkout has told you nothing about your diff.
+  - Agree on file ownership before concurrent work starts.
+  - Run whole-app gates while their inputs are stable. Investigate failures against the actual shared files.
 - [Review](rules/review.md): Browser-local notes and disposable preferences use ordinary risk-based review unless they introduce durable/shared-data, migration, data-loss, compatibility, security, concurrency, money, supply-chain, or sibling-repo risk. Verify reviewer claims against the live codebase before acting on them; substantive findings outweigh approval votes.
 - [Docs](rules/docs.md):
   - Docs are part of the change: update every affected surface in the same commit; affected surfaces do not automatically include `README.md`; never reference or mandate files that don't exist.
