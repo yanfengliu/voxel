@@ -8,7 +8,7 @@ Non-goals: not a simulation engine, ECS, game-rules library, UI framework, persi
 
 These non-goals describe the public renderer/runtime boundary. Private Studio authoring storage and explicit consumer fixtures may live in this repository, but renderer/core never owns durable consumer data or authoritative simulation.
 
-Voxel's own rules — its strengthenings of the fleet constitution and the rules it adds — live in [docs/policies/local-rules.md](docs/policies/local-rules.md). They add repository constraints consistent with the fleet constitution below. That file holds one line per rule, each linked to the file that holds the rule in full with its reasons and evidence. Do not write them into that section: it is a generated copy of `../fleet/FLEET.md` between `FLEET-CANON` markers. The fleet sync writes only inside those markers and refuses a block it did not write; the 2026-08-01 incident was caused by the retired heading-delimited sync.
+Voxel's own rules live in [docs/policies/local-rules.md](docs/policies/local-rules.md). They add repository constraints consistent with the fleet constitution below.
 
 <!-- FLEET-CANON:BEGIN sha=870b9c6be9bd generated from ../fleet/FLEET.md by `npm run sync-canon` — do not edit inside this block; this repo's own rules go in docs/policies/local-rules.md -->
 ## Fleet constitution
@@ -56,15 +56,9 @@ The designated coordinator reads `../fleet/docs/skills/coordinator.md` before pl
 
 ## Gates
 
-Toolchain: Node 24, pinned in `.nvmrc`.
-
-Authoritative commands live in `package.json`. For non-trivial work, run the smallest relevant checks while iterating, obtain adversarial review, fix its findings, then run one final `npm run verify` (build · test · typecheck · lint · compatibility · public-API · core-only / mesh-worker / three package checks · supply-chain · browser) before declaring implementation complete. Any later code change requires another full `npm run verify`; a later doc-only change requires the applicable doc checks. Doc-only work must at least pass diff review, link/path checks, Markdown-fence and whitespace checks, and literal intent/forbidden-content searches for user-steered wording; consolidate one coherent doc-only correction before pushing. Never invent a successful command result.
+Toolchain: Node 24, pinned in `.nvmrc`. Authoritative scripts live in `package.json`; run `npm run verify` for the full build, test, typecheck, lint, compatibility, public-API, package-isolation, supply-chain, and browser gate.
 
 Renderer changes verify to the risk: deterministic unit/property tests (storage, meshing, bounds, seams, revisions, picking); browser tests against the served app (resize, input, capture, context loss, teardown); fixed camera/viewport/DPR reference scenes with before/after screenshots; structured render metrics (draw calls, triangles, GPU resource counts, dropped stale jobs); repeated rebuild/teardown showing stable resource counts; measured performance on named scenes with hardware/browser recorded.
-
-Visual work is never complete until the rendered result has been visually inspected at the intended camera, viewport, and device scale, plus at least one adversarial angle or state appropriate to the risk. Automated pixel comparisons preserve known output but do not replace first-hand inspection; record what was inspected and fix visible discrepancies before declaring completion. (Established 2026-07-26.)
-
-A local green run is not evidence about CI. Read the remote run's result rather than assuming it matches the local one.
 
 What CI runs on each Node, and how each browser test's budget is sized and watched, are in [docs/policies/gates.md](docs/policies/gates.md).
 
@@ -90,7 +84,7 @@ The rest of each rule whose detail moved, with its evidence and how it is enforc
 - Placed things are solid (owner rule, 2026-07-30): no two placements may co-exist in the same space — recorded poses included — and no two same-facing surfaces may lie on one rendered plane, because coincident same-facing area is what fights for visibility and always means shared volume.
 - Never create one scene object or draw call per voxel at production scale — cull hidden faces, mesh by chunk/region, instance repeats, and make overflow policy explicit.
 - Keep `three` an optional peer (`peerDependenciesMeta`), externalized from the build, aligned to one tested release, and deduped for linked Vite consumers — verify a single runtime Three.js instance. WebGL2 via Three.js `WebGLRenderer` is the first production backend; keep the data plane portable but build no speculative backend abstraction before a measured need.
-- Public API compatibility holds unless the task authorizes a versioned breaking change; schema changes require explicit versioning and migration guidance. Files stay normally under 500 lines, and no new hand-authored file may exceed 1000. Treat existing files above 500 lines as ratchets: do not materially grow them without an explicit reason and a bounded extraction plan recorded with the change.
+- Public API compatibility holds unless the task authorizes a versioned breaking change; schema changes require explicit versioning and migration guidance.
 - Do not modify a sibling repo (`../city`, `../townscaper`, `../aoe2`) unless the task explicitly includes it — consumer code is evidence for a contract, not code that belongs here.
 
 ## Conventions
@@ -101,4 +95,3 @@ The rest of each rule whose detail moved, with its evidence and how it is enforc
 - Record why an authored decision exists as typed graph edges, not prose: a `beneficiary` sentence cannot be traversed, so nothing can check that a chain of reasons terminates or that a stated need is served. Project a system's purpose ledger onto [the purpose graph](docs/design/purpose-graph.md) and let the kernel find orphans, justification cycles, unserved needs, and contradicted system boundaries. Keep the ledger prose as the single source of truth and add only edges and evidence. (Established 2026-07-28, after translating Windmill's prose exposed two mutually justifying contact pairs.)
 - Creative model/recipe work is judged by contrast coverage, not item count: palette or seed swaps alone do not count as distinct; a promoted model must differ from its nearest catalog neighbors on at least two independent axes among topology/negative space, multi-view silhouette/massing, scale/proportion, construction/part grammar, material rhythm, or supported motion. Generate deterministic contrast batches, inspect fixed multi-view contact sheets plus structural fingerprints, reject near-duplicates, and extract a reusable part only after a second real use; keep consumer-specific art in its game repository and do not turn Voxel into an asset-evolution system. (Established 2026-07-26.)
 - Record source, version, license, and redistribution requirements for imported code, shaders, textures, models, and sample assets — permission to view a sibling asset does not make it appropriate for a reusable package.
-- Temporary captures, traces, benchmark output, and renderer dumps belong in ignored output directories; commit only durable fixtures, concise evidence, and documentation useful to a future maintainer.

@@ -32,6 +32,50 @@ export default tseslint.config(
     }
   },
   {
+    files: ['src/core/**/*.ts', 'src/meshing/**/*.ts', 'src/physics/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'three',
+              message: 'Portable core/meshing/physics must not import Three.js; GPU integration belongs in src/three/.'
+            }
+          ],
+          patterns: [
+            {
+              group: ['three/*'],
+              message: 'Portable core/meshing/physics must not import Three.js subpaths; GPU integration belongs in src/three/.'
+            }
+          ]
+        }
+      ],
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'window',
+          message: 'Portable core/meshing/physics must not access browser DOM globals.'
+        },
+        {
+          name: 'document',
+          message: 'Portable core/meshing/physics must not access browser DOM globals.'
+        }
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.type='MemberExpression'][callee.object.name='Date'][callee.property.name='now']",
+          message: 'Deterministic paths must not read Date.now() directly; inject time through the frame context.'
+        },
+        {
+          selector: "CallExpression[callee.type='MemberExpression'][callee.object.name='performance'][callee.property.name='now']",
+          message: 'Deterministic paths must not read performance.now() directly; inject time through the frame context.'
+        }
+      ]
+    }
+  },
+  {
     files: ['eslint.config.js', 'scripts/**/*.mjs'],
     extends: [tseslint.configs.disableTypeChecked]
   },

@@ -45,7 +45,7 @@ The runtime is tested with `three@0.185.1` and `@types/three@0.185.0`. `three` i
 
 Public declarations, schema literals, delta operation discriminants, and the support matrix follow SemVer: incompatible changes require a major release, while opt-in APIs are minor releases. [The support policy](docs/policies/support.md) defines the supported platforms and the evidence each claim rests on, and [the changelog](CHANGELOG.md) records what each release contains. Distribution is a private tag and packed artifact; registry publication is a separate decision.
 
-Not in the current release: imported asset and GLTF APIs, public extension or logical-pick-proxy APIs, a public dynamic-light resource/API, generic render passes, autonomous scheduling, spatial sharding, WebGPU, LOD, streaming, smooth terrain, skeletal animation, transparency-aware voxel merging, engine-owned shadow policy, Townscaper package adoption, and public registry publication. [The roadmap's scope boundaries](docs/plans/v1-roadmap.md#scope-boundaries) record the deliberate 1.0 exclusions and decision gates.
+Not in the current release: imported asset and GLTF APIs, public extension or logical-pick-proxy APIs, a public dynamic-light resource/API, generic render passes, autonomous scheduling, spatial sharding, WebGPU, LOD, streaming, smooth terrain, skeletal animation, transparency-aware voxel merging, engine-owned shadow policy, Townscaper package adoption, and public registry publication.
 
 ## Getting started
 
@@ -56,9 +56,7 @@ npm run verify
 npm pack --dry-run
 ```
 
-New to this codebase? [The concepts guide](docs/guides/concepts.md) explains the vocabulary the rest of the documentation assumes — epochs, accepted versus presented, meshing, the frame transaction, and host ownership — in plain language, with the bug each idea prevents.
-
-See [the consumer integration guide](docs/guides/consumer-integration.md) for the lifecycle and game-owned adapter boundary, and [the model studio guide](docs/guides/model-studio.md) for standing up a game's own studio. The private Three-free `@voxel/model-studio-ui` file package owns one workbench, five-tab vocabulary, accessibility contract, and visual baseline for every game; renderer and content adapters keep each game's catalog, assets, and review semantics. [The current engine design](docs/design/spec.md) and [0.1 implementation ledger](docs/plans/implementation.md) record the delivered vertical slice. The delivered 1.0 record is [the roadmap](docs/plans/v1-roadmap.md), [target architecture](docs/design/v1-architecture.md), and [implementation plan](docs/plans/v1-implementation.md); [the support policy](docs/policies/support.md) defines supported platforms and the evidence behind each claim. [The ecosystem review](docs/research/ecosystem.md) records which mature libraries are adopted, evaluated, or rejected.
+See [the consumer integration guide](docs/guides/consumer-integration.md) for the lifecycle and game-owned adapter boundary, and [the model studio guide](docs/guides/model-studio.md) for standing up a game's own studio. The private Three-free `@voxel/model-studio-ui` file package owns one workbench, five-tab vocabulary, accessibility contract, and visual baseline for every game; renderer and content adapters keep each game's catalog, assets, and review semantics. [The engine design](docs/design/spec.md), [the support policy](docs/policies/support.md), and [the ecosystem review](docs/research/ecosystem.md) record the architecture, supported platforms, and library adoption decisions.
 
 Use the [Create Diverse Voxel Assets skill](docs/skills/create-diverse-voxel-assets/SKILL.md) for the end-to-end engine and downstream-game workflow: creative briefs, structural exploration, reproducible recipes, evidence-driven promotion, coherent asset systems, and consumer-boundary verification.
 

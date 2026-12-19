@@ -1,6 +1,6 @@
 # Physical world invariants
 
-Status: accepted design direction on 2026-07-20. Exact recipe-occurrence occupancy is implemented in Model Studio, and so is authoring-time physical data: versioned `PhysicalAssetV1` sidecars beside saved recipes, validated and compiled into distinct per-occurrence bodies, colliders, joints, and ports ([design](../superpowers/specs/2026-07-21-physical-asset-sidecar-design.md)). Runtime collision response, rigid bodies, forces, and joints are not implemented in Voxel; the compiled data has no solver behind it.
+Status: accepted design direction on 2026-07-20. Exact recipe-occurrence occupancy is implemented in Model Studio, and so is authoring-time physical data: versioned `PhysicalAssetV1` sidecars beside saved recipes, validated and compiled into distinct per-occurrence bodies, colliders, joints, and ports. Runtime collision response, rigid bodies, forces, and joints are not implemented in Voxel; the compiled data has no solver behind it.
 
 ## Outcome
 

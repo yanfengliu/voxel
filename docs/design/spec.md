@@ -1,6 +1,6 @@
 # Voxel graphics engine design
 
-Status: the V1 vertical slice was implemented on 2026-07-11 and the stable 1.0.0 release followed on 2026-07-18. This document records the original architecture and option analysis; it is not a claim that every proposed section exists. The README and [the completed implementation ledger](../plans/v1-implementation.md) describe what ships today (deltas, the production greedy worker pipeline, committed voxel/instance picking for profiled worker worlds, revision-aware capture, embedded hosts, and both consumer proofs). Facilities proposed here but absent from that shipped surface — including GLTF asset loading, public extension and pick-proxy APIs, and generic render passes — remain future design rather than current public API. The [1.0 roadmap](../plans/v1-roadmap.md), [target architecture](v1-architecture.md), and implementation ledger record the released scope, architecture, and evidence.
+Status: the V1 vertical slice was implemented on 2026-07-11 and the stable 1.0.0 release followed on 2026-07-18. This document records the original architecture and option analysis; it is not a claim that every proposed section exists. The README describes what ships today (deltas, the production greedy worker pipeline, committed voxel/instance picking for profiled worker worlds, revision-aware capture, embedded hosts, and both consumer proofs). Facilities proposed here but absent from that shipped surface — including GLTF asset loading, public extension and pick-proxy APIs, and generic render passes — remain future design rather than current public API.
 
 ## Section map
 
@@ -35,7 +35,7 @@ Split these into independently versioned workspace packages only if real release
 
 Keep WebGPU as a later experimental backend. The portable data plane and Three-free mesher should not prevent it, but MVP APIs should not pretend that WebGL and WebGPU shaders, post-processing, readback, and lifecycle behavior are interchangeable.
 
-The delivered 0.1 slice is governed by the durable [architecture decisions](../architecture/decisions.md), [ecosystem review](../research/ecosystem.md), and [cross-game implementation ledger](../plans/implementation.md). Those documents record the selective build-versus-adopt boundary and the user-requested AoE2-first proving slice. The separate 1.0 documents record the stable release's scope, ordering, and delivery evidence.
+The delivered 0.1 slice is governed by the durable [architecture decisions](../architecture/decisions.md) and [ecosystem review](../research/ecosystem.md). Those documents record the selective build-versus-adopt boundary and the user-requested AoE2-first proving slice.
 
 ### Dependency and ownership strategy
 
