@@ -1,4 +1,0 @@
-interface:
-  display_name: "Create Diverse Voxel Assets"
-  short_description: "Create purpose-backed voxel assets and scenes"
-  default_prompt: "Use $create-diverse-voxel-assets to design and prove a purpose-backed voxel asset or scene with no unexplained features."

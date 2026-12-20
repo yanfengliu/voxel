@@ -32,7 +32,7 @@ export default tseslint.config(
     }
   },
   {
-    files: ['src/core/**/*.ts', 'src/meshing/**/*.ts', 'src/physics/**/*.ts'],
+    files: ['src/core/**/*.ts', 'src/meshing/**/*.ts', 'src/physics/**/*.ts', 'tools/studio/*-recipes.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

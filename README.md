@@ -56,11 +56,9 @@ npm run verify
 npm pack --dry-run
 ```
 
-See [the consumer integration guide](docs/guides/consumer-integration.md) for the lifecycle and game-owned adapter boundary, and [the model studio guide](docs/guides/model-studio.md) for standing up a game's own studio. The private Three-free `@voxel/model-studio-ui` file package owns one workbench, five-tab vocabulary, accessibility contract, and visual baseline for every game; renderer and content adapters keep each game's catalog, assets, and review semantics. [The engine design](docs/design/spec.md), [the support policy](docs/policies/support.md), and [the ecosystem review](docs/research/ecosystem.md) record the architecture, supported platforms, and library adoption decisions.
+The private Three-free `@voxel/model-studio-ui` file package owns one workbench, five-tab vocabulary, accessibility contract, and visual baseline for every game; renderer and content adapters keep each game's catalog, assets, and review semantics. [The engine design](docs/design/spec.md) and [the support policy](docs/policies/support.md) record the architecture and supported platforms.
 
-Use the [Create Diverse Voxel Assets skill](docs/skills/create-diverse-voxel-assets/SKILL.md) for the end-to-end engine and downstream-game workflow: creative briefs, structural exploration, reproducible recipes, evidence-driven promotion, coherent asset systems, and consumer-boundary verification.
-
-The repository also hosts the model studio (`npm run studio`), a browser workbench for cataloged parts, recipes, and models, with editing, captured-view review, deterministic replay inspection, and bounded Studio-only rendering experiments. Content and simulation semantics remain owned by the catalog producer; Voxel presents only versioned data. See [the model studio guide](docs/guides/model-studio.md).
+The repository also hosts the model studio (`npm run studio`), a browser workbench for cataloged parts, recipes, and models, with editing, captured-view review, deterministic replay inspection, and bounded Studio-only rendering experiments. Content and simulation semantics remain owned by the catalog producer; Voxel presents only versioned data.
 
 ## Part of a fleet
 
