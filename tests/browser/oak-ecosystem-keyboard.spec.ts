@@ -130,15 +130,16 @@ test('Space pauses live oak once per press and preserves editable and native con
 type OakKeyboardFrameWindow = Window & typeof globalThis & {
   __oakKeyboardFrames: {
     observedDefaultPrevented: boolean | null;
-    pump(timestampMs: number): void;
+    pump(timestampMs: number): boolean;
     restore(): void;
   };
 };
 
 async function pumpUntilPresented(page: Page, timestampMs: number): Promise<void> {
   await expect.poll(async () => page.evaluate((timestamp) => {
-    (window as OakKeyboardFrameWindow).__oakKeyboardFrames.pump(timestamp);
-    return window.oakEcosystem?.evidence().ready;
+    // While the GPU catches up, an empty pump can still see the preceding frame's ready flag.
+    const delivered = (window as OakKeyboardFrameWindow).__oakKeyboardFrames.pump(timestamp);
+    return delivered && window.oakEcosystem?.evidence().ready;
   }, timestampMs)).toBe(true);
 }
 
@@ -162,6 +163,7 @@ test('Space holds biology and rain, leaves camera movement live, and resumes wit
         const callbacks = [...pending.values()];
         pending.clear();
         for (const callback of callbacks) callback(timestampMs);
+        return callbacks.length > 0;
       },
       restore() {
         window.requestAnimationFrame = request;

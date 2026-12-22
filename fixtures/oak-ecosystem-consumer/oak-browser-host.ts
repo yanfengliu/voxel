@@ -12,6 +12,7 @@ import {
 import { createOakSimulationV1 } from './oak-simulation.js';
 import { createOakBrowserCameraFitterV1 } from './oak-browser-camera.js';
 import { createOakBrowserFrameClockV1 } from './oak-browser-frame-clock.js';
+import { createOakBrowserFrameQueueV1 } from './oak-browser-frame-queue.js';
 import { mountOakBrowserPresentedFpsReadoutV1, recordOakBrowserRafPresentationV1 } from './oak-browser-presented-fps.js';
 import { enqueueOakPendingCommandV1 } from './oak-browser-command-queue.js';
 import { projectOakBrowserVoxelsV1 } from './oak-browser-voxel-evidence.js';
@@ -67,6 +68,8 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
   const scene = new Scene();
   scene.background = new Color(0x8eabbb);
   const renderer = new WebGLRenderer({ canvas, alpha: false, antialias: true });
+  const gl = renderer.getContext();
+  if (!('fenceSync' in gl)) throw new Error('The oak renderer requires WebGL 2.');
   const lighting = createOakBrowserLightingV1(scene, renderer);
   const camera = new PerspectiveCamera(34, 1, 0.005, 25);
   const cameraFitter = createOakBrowserCameraFitterV1();
@@ -407,6 +410,7 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
     disposed = true;
     pendingCommands.length = 0;
     cancelAnimationFrame(animationFrame);
+    frameQueue.dispose();
     resizeObserver.disconnect();
     navigation?.dispose();
     cameraFitter.clear();
@@ -448,6 +452,15 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
     failControl,
   ));
 
+  const failAnimation = (error: unknown): void => {
+    failControl(error);
+    queueMicrotask(() => { throw error; });
+  };
+  const frameQueue = createOakBrowserFrameQueueV1(
+    gl,
+    () => { animationFrame = requestAnimationFrame(animate); },
+    failAnimation,
+  );
   const animate = (timestampMs: number): void => {
     if (disposed) return;
     try {
@@ -473,11 +486,9 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
       } else renderFrame(sample.frame, timestampMs);
       weather.clearExpired(simulation.snapshot());
       if (navigationMoved) syncControls();
-      animationFrame = requestAnimationFrame(animate);
+      frameQueue.afterDraw();
     } catch (error) {
-      dispose();
-      displayOakFatal(error);
-      queueMicrotask(() => { throw error; });
+      failAnimation(error);
     }
   };
 

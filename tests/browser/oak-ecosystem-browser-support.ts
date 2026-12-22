@@ -92,10 +92,16 @@ export async function dragOakCanvas(
 
 export async function settleOakFrames(page: Page, count = 3): Promise<void> {
   await page.evaluate((frameCount) => new Promise<void>((resolveFrames) => {
+    const harness = window.oakEcosystem;
+    if (!harness) throw new Error('Cannot settle an unmounted oak harness.');
+    // A display callback can arrive while the host is still waiting for a GPU fence. Wait for
+    // actual draws too. After teardown only the display callbacks should continue.
+    const initial = harness.evidence();
+    const target = initial.runtime.frames + frameCount;
     let remaining = frameCount;
     const advance = (): void => {
       remaining -= 1;
-      if (remaining <= 0) resolveFrames();
+      if (remaining <= 0 && (initial.disposed || harness.evidence().runtime.frames >= target)) resolveFrames();
       else requestAnimationFrame(advance);
     };
     requestAnimationFrame(advance);

@@ -6,6 +6,14 @@ Unlike a lesson, an entry stays after it becomes a gate. This is the standing li
 
 Newest first.
 
+## 2026-12-21 — Windows CI stopped responding during the live oak browser checks
+
+**Symptom.** The owner asked to get all three repositories green. On [the Windows runner](https://github.com/yanfengliu/voxel/actions/runs/50966783103/job/157342242547), the HUD, keyboard, 180-step growth and milestone checks ran out of time. Even counting one group of controls took 27.6 seconds. The Linux job passed all 137 browser checks.
+
+**Cause.** The oak host requested another animation frame after every draw without checking whether the GPU had finished earlier ones. The [previous investigation](https://github.com/yanfengliu/voxel/commit/020c8b1) found Windows SwiftShader falling behind. The keyboard check that supplied frames manually still passed. The host now uses WebGL 2 fences to keep at most two animation draws in flight. When both are pending, it yields to the browser until the older one finishes. It preserves the timestamp and the draw of each delivered animation frame.
+
+**Now checked by** the oak browser frame queue tests for an unsignalled GPU, both completion statuses, cancellation and failure. The Playwright suite still checks live input, frame rate while paused, all growth steps, pixel baselines and the 75% budget limit. The queue paces the animation loop. It does not throttle explicit commands or change the simulation clock.
+
 ## 2026-11-06 — Two oak HUD baselines failed on every Linux run because the operating system supplied the HUD's font
 
 **Symptom.** The Linux leg of `Node 24 complete` failed `oak-mature-hud-hero-page.png` by 16,105 pixels and `oak-weather-wind-start-hero.png` by 16,303, a 0.02 ratio against `maxDiffPixelRatio: 0.002`, in every run that reached them, from run 34011874728 (2026-09-06) to run 39155851899 (2026-10-18), at the same counts each time. Local Windows runs passed, and so did the Windows leg whenever it reached them.
