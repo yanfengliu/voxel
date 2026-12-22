@@ -88,6 +88,7 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
   let hasPresented = false;
   let renderRevision = 0;
   let animationFrame = 0;
+  let navigationMoved = false;
   const pendingCommands: OakBrowserCommandV1[] = [];
   const frameClock = createOakBrowserFrameClockV1();
   let previousRenderFrame: OakRenderFrameV1 | null = null;
@@ -174,6 +175,8 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
     const presented = runtime.frame(frame);
     recordOakBrowserRafPresentationV1(fpsReadout, rafTimestampMs, presented);
     refreshReady();
+    if (rafTimestampMs === undefined) cancelAnimationFrame(animationFrame);
+    frameQueue.afterDraw(presentationPending || navigationMoved || !simulation.snapshot().paused);
   };
 
   const requireAccepted = (result: ReturnType<ThreeRenderRuntime['acceptSnapshot']>): void => {
@@ -370,18 +373,20 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
     camera,
     viewport: () => viewport,
     onViewChanged: () => {
+      // The gesture has already moved the camera. Draw it on the live clock so
+      // sustained input cannot keep cancelling the next simulation tick.
       fitCamera(presentation.camera, false);
-      renderFrame();
-      updateDiagnostics();
       syncControls();
+      frameQueue.requestViewUpdate();
     },
     onRefit: (preset) => { chooseCamera(preset); },
     canTogglePause: () => !disposed && hasPresented && pendingCommands.length === 0,
     onTogglePause: () => { dispatchCommand('toggle-pause'); },
   });
 
+  let resizePending = false;
   const resize = (): void => {
-    if (disposed) return;
+    resizePending = false;
     const bounds = root.getBoundingClientRect();
     const next = {
       width: Math.max(1, Math.floor(bounds.width)),
@@ -399,10 +404,11 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
       navigation.apply();
       fitCamera(presentation.camera, false);
     } else fitCamera(presentation.camera, true);
-    renderFrame();
-    updateDiagnostics();
   };
-  const resizeObserver = new ResizeObserver(resize);
+  const resizeObserver = new ResizeObserver(() => {
+    resizePending = true;
+    frameQueue.requestViewUpdate();
+  });
   resizeObserver.observe(root);
 
   const dispose = (): void => {
@@ -431,6 +437,7 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
     setPlantVisibilityForEvidence: (visible) => { setOakBrowserPlantVisibilityForEvidenceV1(scene, visible); renderFrame(); return evidence(); },
     setWeatherVisibilityForEvidence: (visible) => { setOakBrowserWeatherVisibilityForEvidenceV1(scene, visible); renderFrame(); return evidence(); },
     evidence,
+    whenDrawn: () => frameQueue.whenDrawn(),
     capture: () => runtime.capture(),
     dispose,
   };
@@ -464,11 +471,12 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
   const animate = (timestampMs: number): void => {
     if (disposed) return;
     try {
+      if (resizePending) resize();
       const navigationElapsedMs = previousAnimationTimestampMs === null
         ? 0
         : Math.min(50, Math.max(0, timestampMs - previousAnimationTimestampMs));
       previousAnimationTimestampMs = timestampMs;
-      const navigationMoved = navigation?.advanceFrame(navigationElapsedMs) === true;
+      navigationMoved = navigation?.advanceFrame(navigationElapsedMs) === true;
       const sample = frameClock.animationFrame(
         timestampMs,
         !presentationPending && !simulation.snapshot().paused,
@@ -486,7 +494,7 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
       } else renderFrame(sample.frame, timestampMs);
       weather.clearExpired(simulation.snapshot());
       if (navigationMoved) syncControls();
-      frameQueue.afterDraw();
+      navigationMoved = false;
     } catch (error) {
       failAnimation(error);
     }
@@ -498,7 +506,6 @@ function mountOakBrowserHost(): OakBrowserHarnessV1 {
     presentSimulation();
     syncControls();
     navigation.attach();
-    animationFrame = requestAnimationFrame(animate);
     return harness;
   } catch (error) {
     dispose();

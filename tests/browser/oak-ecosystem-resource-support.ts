@@ -99,6 +99,7 @@ export async function expectOakAtomicResourceChurnV1(
         await new Promise<void>((resolveFrame) => requestAnimationFrame(() => resolveFrame()));
         evidence = harness.evidence();
       }
+      await harness.whenDrawn();
       if (index % 20 !== 19) continue;
       const atomic = evidence.runtime.atomic;
       if (atomic === null) throw new Error('Oak churn lost its atomic worker metrics.');

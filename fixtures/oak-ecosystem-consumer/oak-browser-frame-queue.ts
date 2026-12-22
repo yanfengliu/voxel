@@ -1,52 +1,93 @@
+import { OAK_BROWSER_FIXED_FRAME_MS_V1 } from './oak-browser-frame-clock.js';
+
 type DrawContext = Pick<WebGL2RenderingContext,
   'fenceSync' | 'clientWaitSync' | 'flush' | 'deleteSync'
   | 'SYNC_GPU_COMMANDS_COMPLETE' | 'TIMEOUT_EXPIRED'
   | 'CONDITION_SATISFIED' | 'ALREADY_SIGNALED'>;
 
-// SwiftShader can take longer than a display interval to finish an oak frame. Allow one draw
-// behind the current one. If both are outstanding, yield to input and the GPU before requesting
-// the next native animation frame. Every delivered frame still draws and supplies its own timestamp.
+// On software WebGL the GPU can take many display intervals to draw one tree.
+// Pace background animation by completed draws, leaving time for input when
+// overloaded. Manual commands may draw immediately. The newest fence covers
+// all earlier work on this context, including any superseded manual draw.
 export function createOakBrowserFrameQueueV1(
   gl: DrawContext,
   requestFrame: () => void,
   fail: (error: Error) => void,
 ) {
-  const pending: WebGLSync[] = [];
+  let pending: WebGLSync | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
-
-  const check = (): void => {
+  let stopped: Error | undefined;
+  let viewRequested = false;
+  const resume = (): void => {
     timer = undefined;
-    const oldest = pending[0]!;
-    const status = gl.clientWaitSync(oldest, 0, 0);
-    if (status === gl.TIMEOUT_EXPIRED) {
-      timer = setTimeout(check, 0);
-      return;
-    }
-    if (status !== gl.ALREADY_SIGNALED && status !== gl.CONDITION_SATISFIED) {
-      fail(new Error('Could not wait for the oak WebGL frame to finish.'));
-      return;
-    }
-    gl.deleteSync(oldest);
-    pending.shift();
+    viewRequested = false;
     requestFrame();
+  };
+  const waiters: { resolve: () => void; reject: (error: Error) => void }[] = [];
+
+  const stop = (error: Error): void => {
+    if (stopped) return;
+    stopped = error;
+    clearTimeout(timer);
+    if (pending !== null) gl.deleteSync(pending);
+    pending = null;
+    for (const waiter of waiters.splice(0)) waiter.reject(error);
+  };
+
+  const abort = (error: Error): void => {
+    stop(error);
+    fail(error);
   };
 
   return {
-    afterDraw(): void {
-      const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      if (fence === null) {
-        fail(new Error('Could not create an oak WebGL frame fence.'));
+    afterDraw(urgent = false): void {
+      if (stopped) return;
+      clearTimeout(timer);
+      if (pending !== null) gl.deleteSync(pending);
+      pending = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (pending === null) {
+        abort(new Error('Could not create an oak WebGL frame fence.'));
         return;
       }
-      pending.push(fence);
+      const submitted = performance.now();
       gl.flush();
-      if (pending.length === 1) requestFrame();
-      else check();
+      const check = (): void => {
+        if (pending === null) return;
+        const status = gl.clientWaitSync(pending, 0, 0);
+        if (status === gl.TIMEOUT_EXPIRED) {
+          timer = setTimeout(check, OAK_BROWSER_FIXED_FRAME_MS_V1);
+          return;
+        }
+        if (status !== gl.ALREADY_SIGNALED && status !== gl.CONDITION_SATISFIED) {
+          abort(new Error('Could not wait for the oak WebGL frame to finish.'));
+          return;
+        }
+        gl.deleteSync(pending);
+        pending = null;
+        for (const waiter of waiters.splice(0)) waiter.resolve();
+        // Only paused, idle animation yields extra time to input and compositing.
+        // Cap recovery at the FPS readout's 250 ms publication interval.
+        const overrun = performance.now() - submitted - OAK_BROWSER_FIXED_FRAME_MS_V1;
+        if (urgent || viewRequested || overrun <= 0) resume();
+        else timer = setTimeout(resume, Math.min(250, overrun * 2));
+      };
+      timer = setTimeout(check, 0);
+    },
+    requestViewUpdate(): void {
+      if (stopped) return;
+      if (pending !== null) viewRequested = true;
+      else if (timer !== undefined) {
+        clearTimeout(timer);
+        resume();
+      }
+    },
+    whenDrawn(): Promise<void> {
+      if (stopped) return Promise.reject(stopped);
+      if (pending === null) return Promise.resolve();
+      return new Promise<void>((resolve, reject) => { waiters.push({ resolve, reject }); });
     },
     dispose(): void {
-      clearTimeout(timer);
-      for (const fence of pending) gl.deleteSync(fence);
-      pending.length = 0;
+      stop(new Error('The oak WebGL frame queue was disposed.'));
     },
   };
 }

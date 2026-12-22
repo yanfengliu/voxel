@@ -131,6 +131,8 @@ export interface OakBrowserHarnessV1 {
   /** Temporarily hides only the representative weather batch for an organ-motion counter-run. */
   setWeatherVisibilityForEvidence(visible: boolean): OakBrowserEvidenceV1;
   evidence(): OakBrowserEvidenceV1;
+  /** Wait for submitted WebGL draws without advancing the animation clock. */
+  whenDrawn(): Promise<void>;
   capture(): ThreeCaptureResult;
   dispose(): void;
 }

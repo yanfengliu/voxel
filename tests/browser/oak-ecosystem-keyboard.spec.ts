@@ -217,6 +217,29 @@ test('Space holds biology and rain, leaves camera movement live, and resumes wit
     expect(resumed.simulation.hostTick).toBe(paused.simulation.hostTick);
     await pumpUntilPresented(page, 20_017);
     expect((await oakEvidence(page)).simulation.hostTick).toBe(paused.simulation.hostTick + 1);
+
+    // Pointer events can arrive just before every live RAF. They must not replace
+    // those callbacks or submit an unbounded sequence of draws during movement.
+    await page.locator('[data-oak-canvas]').focus();
+    await page.keyboard.down('w');
+    try {
+      const before = await oakEvidence(page);
+      const frames = await page.evaluate(() => {
+        const canvas = document.querySelector('[data-oak-canvas]')!;
+        for (let index = 0; index < 4; index += 1) {
+          canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
+        }
+        return window.oakEcosystem!.evidence().runtime.frames;
+      });
+      expect(frames).toBe(before.runtime.frames);
+      await pumpUntilPresented(page, 20_034);
+      const after = await oakEvidence(page);
+      expect(after.simulation.hostTick).toBe(before.simulation.hostTick + 1);
+      expect(after.navigation.centerM).not.toEqual(before.navigation.centerM);
+      expect(after.navigation.orbit.viewHeightM).toBeGreaterThan(before.navigation.orbit.viewHeightM);
+    } finally {
+      await page.keyboard.up('w');
+    }
   } finally {
     await cleanupOakKeyboardPage(page);
   }

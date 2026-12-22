@@ -314,13 +314,21 @@ async function waitForOakRenderAdvance(
   }
 }
 
+async function currentOakRenderRevision(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const harness = window.oakEcosystem;
+    if (!harness) throw new Error('Cannot read the oak render revision before mounting.');
+    return harness.evidence().render.renderRevision;
+  });
+}
+
 export async function clickOakCommand(
   page: Page,
   command: OakBrowserCommandV1,
 ): Promise<OakBrowserEvidenceV1> {
-  const before = await oakEvidence(page);
+  const before = await currentOakRenderRevision(page);
   await page.locator(`[data-command="${command}"]`).click();
-  const targetRevision = await waitForOakRenderAdvance(page, before.render.renderRevision);
+  const targetRevision = await waitForOakRenderAdvance(page, before);
   return waitForOakPresentation(page, targetRevision);
 }
 
@@ -328,7 +336,7 @@ export async function commandOakHarness(
   page: Page,
   command: OakBrowserCommandV1,
 ): Promise<OakBrowserEvidenceV1> {
-  const before = await oakEvidence(page);
+  const before = await currentOakRenderRevision(page);
   await page.evaluate((fixtureCommand) => {
     const harness = window.oakEcosystem;
     if (harness === undefined) {
@@ -336,7 +344,7 @@ export async function commandOakHarness(
     }
     harness.command(fixtureCommand);
   }, command);
-  const targetRevision = await waitForOakRenderAdvance(page, before.render.renderRevision);
+  const targetRevision = await waitForOakRenderAdvance(page, before);
   return waitForOakPresentation(page, targetRevision);
 }
 
@@ -393,6 +401,7 @@ async function stepOakToPresentation(
         && candidate.runtime.acceptedRevision === candidate.runtime.presentedRevision
         && candidate.runtime.presentedRevision === candidate.render.renderRevision
         && candidate.runtime.presentedRevision >= target) {
+        await harness.whenDrawn();
         return candidate;
       }
       await new Promise<void>((resolve) => { requestAnimationFrame(() => { resolve(); }); });

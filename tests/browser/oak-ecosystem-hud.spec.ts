@@ -31,15 +31,16 @@ test.afterAll(async () => {
   await ownedServer?.close();
 });
 
-async function expectFullyInViewport(locator: Locator): Promise<void> {
+async function expectFullyInViewport(locator: Locator): Promise<number> {
   await expect(locator).toBeInViewport();
   const box = await locator.boundingBox();
   expect(box).not.toBeNull();
-  if (box === null) return;
+  if (box === null) throw new Error('Missing oak HUD bounding box.');
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(VIEWPORT.width);
   expect(box.y + box.height).toBeLessThanOrEqual(VIEWPORT.height);
+  return box.y;
 }
 
 test('keeps status and frame rate pinned while controls and diagnostics scroll', async ({ page }) => {
@@ -65,8 +66,7 @@ test('keeps status and frame rate pinned while controls and diagnostics scroll',
     expect(size.width).toBeGreaterThanOrEqual(44);
     expect(size.height).toBeGreaterThanOrEqual(44);
   }
-  for (const item of stickyItems) await expectFullyInViewport(item);
-  const initialY = await Promise.all(stickyItems.map(async (item) => (await item.boundingBox())?.y));
+  const initialY = await Promise.all(stickyItems.map(expectFullyInViewport));
 
   const scroller = page.locator('[data-oak-hud-scroll]');
   await expect(environment).toContainText('Topsoil water');
@@ -90,9 +90,9 @@ test('keeps status and frame rate pinned while controls and diagnostics scroll',
   await expect(diagnostics).toHaveAttribute('open', '');
   await expect(page.locator('[data-diagnostic="age"]')).toBeVisible();
 
-  for (const [index, item] of stickyItems.entries()) {
-    await expectFullyInViewport(item);
-    expect((await item.boundingBox())?.y).toBeCloseTo(initialY[index] ?? 0, 1);
+  const shiftedY = await Promise.all(stickyItems.map(expectFullyInViewport));
+  for (const [index, y] of shiftedY.entries()) {
+    expect(y).toBeCloseTo(initialY[index]!, 1);
   }
 
   // A scrolled command can enlarge the status. Only the control body may scroll;
@@ -113,7 +113,7 @@ test('keeps status and frame rate pinned while controls and diagnostics scroll',
   await page.locator('[data-command="low-water"]').click();
   await scroller.evaluate((node) => { node.scrollTop = node.scrollHeight; });
   await expect(page.locator('[data-diagnostic="resource-regime"]')).toHaveText('Low water');
-  for (const item of stickyItems) await expectFullyInViewport(item);
+  await Promise.all(stickyItems.map(expectFullyInViewport));
   expect(await page.locator('.hud').evaluate((element) => element.scrollTop)).toBe(0);
   expect(await headingTopInset()).toBeGreaterThanOrEqual(10);
   expect((await heading.screenshot()).equals(headingBeforeCommand)).toBe(true);

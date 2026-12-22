@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 
 import type { OakBrowserEvidenceV1 } from '../../fixtures/oak-ecosystem-consumer/oak-browser-contract.js';
@@ -30,6 +30,48 @@ export const OAK_VISUAL_MILESTONES_V1: readonly OakVisualMilestoneV1[] = Object.
   { day: 244, id: 'falling-leaves' },
   { day: 249, id: 'abscission-and-litter' },
 ]);
+
+// Group only the Playwright transfers. Each tick still gets its own presented
+// revision and GPU fence before the next tick can change the scene.
+export async function sampleOakGrowthFramesV1(page: Page, count: number) {
+  const frames = [];
+  const batchSize = 12;
+  for (let start = 0; start < count; start += batchSize) {
+    const batch = await page.evaluate(async ({ first, end, total }) => {
+      const harness = window.oakEcosystem;
+      if (!harness) throw new Error('Cannot sample growth without the oak browser harness.');
+      const samples = [];
+      for (let frame = first; frame < end; frame += 1) {
+        let candidate = harness.advanceBiologicalTicks(1);
+        const target = candidate.render.renderRevision;
+        while (!candidate.ready || candidate.runtime.acceptedRevision !== target
+          || candidate.runtime.presentedRevision !== target) {
+          await new Promise<void>((resolve) => { requestAnimationFrame(() => { resolve(); }); });
+          candidate = harness.evidence();
+          if (candidate.render.renderRevision !== target) {
+            throw new Error(`Missed oak growth revision ${String(target)}.`);
+          }
+        }
+        await harness.whenDrawn();
+        const { simulation, render } = candidate;
+        samples.push({
+          renderRevision: target,
+          hostTick: simulation.hostTick,
+          organs: simulation.organs,
+          leafVoxels: render.leafVoxels,
+          tissueVoxelInstances: render.tissueVoxelInstances,
+          finalDiagnostics: frame + 1 === total ? {
+            activeGrowthFrontCount: simulation.diagnostics.activeGrowthFrontCount,
+            cumulativeGrowthCarbonKg: simulation.diagnostics.cumulativeGrowthCarbonKg,
+          } : undefined,
+        });
+      }
+      return samples;
+    }, { first: start, end: Math.min(start + batchSize, count), total: count });
+    frames.push(...batch);
+  }
+  return frames;
+}
 
 export function projectOakWorldPointsToCanvasV1(
   evidence: OakBrowserEvidenceV1,

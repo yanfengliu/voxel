@@ -40,6 +40,7 @@ import {
   OAK_STAGE_VIEWPORT_V1,
   OAK_VISUAL_MILESTONES_V1,
   projectOakWorldPointsToCanvasV1,
+  sampleOakGrowthFramesV1,
 } from './oak-ecosystem-stage-support.js';
 
 guardPageErrors();
@@ -74,9 +75,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('grows a stable organ and its visible voxel front over consecutive default-speed frames', async ({ page }) => {
-  // 180 single-tick browser round trips, each followed by a full tissue
-  // projection built here in Node, then a reset and a replay of the discovered
-  // witness steps with a canvas capture on each.
+  // 180 individually presented ticks, each with a full tissue projection
+  // built here in Node, then a reset and a replay of the discovered witness
+  // steps with a canvas capture on each.
   //
   // Measured on this workstation on 2026-09-22/23, one Playwright process per
   // run, each run probed before and after and sampled every 5 s throughout for
@@ -106,7 +107,7 @@ test('grows a stable organ and its visible voxel front over consecutive default-
     page,
     oakHostTicksForBiologicalDaysV1(20),
   );
-  let evidence = await refitOakCamera(page, 'hero');
+  const evidence = await refitOakCamera(page, 'hero');
   const leafCandidate = evidence.simulation.organs.find((organ) =>
     organ.kind === 'leaf'
     && organ.developmentPhase !== 'preformed'
@@ -138,9 +139,13 @@ test('grows a stable organ and its visible voxel front over consecutive default-
   let remeshStep: number | null = null;
   let stableStep: number | null = null;
 
-  for (let frame = 0; frame < 180; frame += 1) {
-    evidence = await advanceOakBiologicalTicks(page, 1);
-    const current = evidence.simulation.organs.find((organ) => organ.key === leafKey);
+  const frames = await sampleOakGrowthFramesV1(page, 180);
+  expect(frames).toHaveLength(180);
+  for (const [frame, sample] of frames.entries()) {
+    const step = frame + 1;
+    expect(sample.hostTick).toBe(evidence.simulation.hostTick + step);
+    expect(sample.renderRevision).toBe(evidence.render.renderRevision + step);
+    const current = sample.organs.find((organ) => organ.key === leafKey);
     if (current?.kind !== 'leaf') {
       throw new Error(`Developing leaf '${leafKey}' disappeared on frame ${String(frame)}.`);
     }
@@ -152,16 +157,13 @@ test('grows a stable organ and its visible voxel front over consecutive default-
     fractions.push(current.developmentFraction);
     areas.push(current.areaM2);
     carbon.push(current.pools.carbonKg);
-    const projection = buildOakTissueVoxelProjectionV1(
-      oakRenderProjectionFromEvidenceV1(evidence), false,
-    );
+    const projection = buildOakTissueVoxelProjectionV1(sample, false);
     selectedLeafSourceVoxels.push(projection.organMetrics
       .find(({ organKey }) => organKey === leafKey)?.voxelCount ?? 0);
-    expect(evidence.render.leafVoxels).toBe(oakPresentedLeafVoxelCountV1(projection));
-    expect(evidence.render.tissueVoxelInstances).toBe(oakPresentedTissueVoxelCountV1(projection));
-    aggregateLeafVoxels.push(evidence.render.leafVoxels);
-    materialVoxels.push(evidence.render.tissueVoxelInstances);
-    const step = frame + 1;
+    expect(sample.leafVoxels).toBe(oakPresentedLeafVoxelCountV1(projection));
+    expect(sample.tissueVoxelInstances).toBe(oakPresentedTissueVoxelCountV1(projection));
+    aggregateLeafVoxels.push(sample.leafVoxels);
+    materialVoxels.push(sample.tissueVoxelInstances);
     const selectedIncrement = selectedLeafSourceVoxels[step]!
       - selectedLeafSourceVoxels[step - 1]!;
     const aggregateIncrement = aggregateLeafVoxels[step]! - aggregateLeafVoxels[step - 1]!;
@@ -201,8 +203,9 @@ test('grows a stable organ and its visible voxel front over consecutive default-
     - selectedLeafSourceVoxels[remeshStep - 1]!).toBeGreaterThan(0);
   expect(selectedLeafSourceVoxels[stableStep]!
     - selectedLeafSourceVoxels[stableStep - 1]!).toBe(0);
-  expect(evidence.simulation.diagnostics.activeGrowthFrontCount).toBeGreaterThan(0);
-  expect(evidence.simulation.diagnostics.cumulativeGrowthCarbonKg)
+  const finalDiagnostics = frames.at(-1)!.finalDiagnostics!;
+  expect(finalDiagnostics.activeGrowthFrontCount).toBeGreaterThan(0);
+  expect(finalDiagnostics.cumulativeGrowthCarbonKg)
     .toBeGreaterThan(growthCarbonBefore);
 
   const afterImage = await canvas.screenshot({ animations: 'disabled' });
